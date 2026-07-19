@@ -1,13 +1,20 @@
 const cron = require('node-cron');
 const { exec } = require('child_process');
 
-// Runs every day at 10:00 AM IST (server time — adjust if server is in different TZ)
-// Cron format: minute hour day month weekday
-const SCHEDULE = process.env.CRON_SCHEDULE || '0 10 * * *';
+// Parse POST_TIME from environment (format HH:MM), defaults to 10:00 AM
+let schedule = '0 10 * * *';
+const POST_TIME = process.env.POST_TIME;
 
-console.log(`Cron scheduler started. Will post daily at schedule: ${SCHEDULE}`);
+if (POST_TIME && /^([0-1]?[0-9]|2[0-3]):[0-5][0-9]$/.test(POST_TIME.trim())) {
+  const [hour, minute] = POST_TIME.trim().split(':');
+  schedule = `${parseInt(minute, 10)} ${parseInt(hour, 10)} * * *`;
+} else if (process.env.CRON_SCHEDULE) {
+  schedule = process.env.CRON_SCHEDULE;
+}
 
-cron.schedule(SCHEDULE, () => {
+console.log(`Cron scheduler started. Will post daily at schedule: ${schedule}`);
+
+cron.schedule(schedule, () => {
   console.log(`[${new Date().toISOString()}] Triggering scheduled post...`);
   exec('node post.js', (error, stdout, stderr) => {
     if (stdout) console.log(stdout);
